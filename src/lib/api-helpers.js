@@ -1,5 +1,6 @@
 import { getCurrentUser, getUserPermissions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
+import { ES_DEMO } from '@/lib/demo'
 
 /**
  * Verifica autenticación y permisos del usuario
@@ -81,7 +82,7 @@ async function registrarAuditoriaPermisoDenegado(request, user, entidad) {
         entidad,
         accion: 'PERMISSION_DENIED',
         ip: getClientIp(request),
-        userAgent: request.headers.get('user-agent') || null,
+        userAgent: getAuditData(request).userAgent,
       },
     })
   } catch (auditError) {
@@ -93,6 +94,7 @@ async function registrarAuditoriaPermisoDenegado(request, user, entidad) {
  * Obtiene la IP del cliente desde los headers
  */
 export function getClientIp(request) {
+  if (ES_DEMO) return null // La auditoría de la demo es visible para cualquier visitante
   return request.headers.get('x-forwarded-for') || 
          request.headers.get('x-real-ip') || 
          null
@@ -104,7 +106,7 @@ export function getClientIp(request) {
 export function getAuditData(request) {
   return {
     ip: getClientIp(request),
-    userAgent: request.headers.get('user-agent') || null
+    userAgent: ES_DEMO ? null : request.headers.get('user-agent') || null
   }
 }
 

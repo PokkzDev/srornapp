@@ -1,4 +1,5 @@
 import { getCurrentUser, getUserPermissions } from '@/lib/auth'
+import { getAuditData } from '@/lib/api-helpers'
 import { prisma } from '@/lib/prisma'
 import ExcelJS from 'exceljs'
 
@@ -444,8 +445,8 @@ export async function GET(request) {
 
     // Registrar auditoría de exportación
     try {
-      const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || null
-      const userAgent = request.headers.get('user-agent') || null
+      const ip = getAuditData(request).ip
+      const userAgent = getAuditData(request).userAgent
 
       await prisma.auditoria.create({
         data: {

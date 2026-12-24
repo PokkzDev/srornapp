@@ -6,6 +6,16 @@ import Image from 'next/image'
 import styles from './page.module.css'
 import { validarRUT, formatearRUT, esEmail } from '@/lib/rut'
 
+const ES_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
+
+const NOMBRES_ROL = {
+  matrona: 'Matrona',
+  medico: 'Médico',
+  enfermera: 'Enfermera',
+  administrativo: 'Administrativo',
+  jefatura: 'Jefatura',
+}
+
 export default function LoginPage() {
   const router = useRouter()
   const [identifier, setIdentifier] = useState('')
@@ -18,7 +28,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     // Check if we're in development mode based on NEXT_PUBLIC_ENVIRONMENT from .env
-    const isDevelopment = process.env.NEXT_PUBLIC_ENVIRONMENT === 'development'
+    const isDevelopment = ES_DEMO || process.env.NEXT_PUBLIC_ENVIRONMENT === 'development'
     setIsDev(isDevelopment)
     
     // Cargar usuarios de prueba solo en modo desarrollo
@@ -160,10 +170,18 @@ export default function LoginPage() {
             priority
           />
           <h1>Sistema SRORN</h1>
-          <p className={styles.subtitle}>Ingrese sus credenciales para continuar</p>
+          <p className={styles.subtitle}>
+            {ES_DEMO ? 'Demo pública: elige un rol para entrar' : 'Ingrese sus credenciales para continuar'}
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className={styles.form}>
+        {ES_DEMO && error && (
+          <div className={styles.error} role="alert">
+            {error}
+          </div>
+        )}
+
+        {!ES_DEMO && <form onSubmit={handleSubmit} className={styles.form}>
           {error && (
             <div className={styles.error} role="alert">
               {error}
@@ -210,15 +228,17 @@ export default function LoginPage() {
           >
             {isLoading ? 'Iniciando sesión...' : 'Iniciar sesión'}
           </button>
-        </form>
+        </form>}
 
         {isDev && testUsers.length > 0 && (
           <div className={styles.devSection}>
             <div className={styles.devDivider}>
-              <span>Desarrollo</span>
+              <span>{ES_DEMO ? 'Entrar como' : 'Desarrollo'}</span>
             </div>
             <p className={styles.devNote}>
-              Acceso rápido con cuentas de prueba
+              {ES_DEMO
+                ? 'Todos los datos son ficticios y se reinician varias veces al día. No ingreses datos reales.'
+                : 'Acceso rápido con cuentas de prueba'}
             </p>
             <div className={styles.devButtons}>
               {testUsers.map((user) => (
@@ -229,7 +249,7 @@ export default function LoginPage() {
                   className={`btn btn-secondary ${styles.devButton}`}
                   disabled={isLoading}
                 >
-                  {user.role}
+                  {NOMBRES_ROL[user.role] || user.role}
                 </button>
               ))}
             </div>

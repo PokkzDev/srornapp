@@ -1,4 +1,5 @@
 import { getCurrentUser, getUserPermissions } from '@/lib/auth'
+import { getAuditData } from '@/lib/api-helpers'
 import { prisma } from '@/lib/prisma'
 
 export async function POST(request, { params }) {
@@ -23,8 +24,8 @@ export async function POST(request, { params }) {
             rol: Array.isArray(user.roles) ? user.roles.join(', ') : null,
             entidad: 'EpisodioMadre',
             accion: 'PERMISSION_DENIED',
-            ip: request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || null,
-            userAgent: request.headers.get('user-agent') || null,
+            ip: getAuditData(request).ip,
+            userAgent: getAuditData(request).userAgent,
           },
         })
       } catch (auditError) {
@@ -97,8 +98,8 @@ export async function POST(request, { params }) {
     }
 
     // Obtener IP y User-Agent para auditoría
-    const ip = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || null
-    const userAgent = request.headers.get('user-agent') || null
+    const ip = getAuditData(request).ip
+    const userAgent = getAuditData(request).userAgent
 
     // Actualizar episodio en transacción con auditoría
     const episodioActualizado = await prisma.$transaction(async (tx) => {

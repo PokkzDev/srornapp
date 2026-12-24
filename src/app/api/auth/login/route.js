@@ -3,8 +3,17 @@ import bcrypt from 'bcryptjs'
 import { validarRUT, esEmail, formatearRUT } from '@/lib/rut'
 import { getAuditData, crearAuditoria } from '@/lib/api-helpers'
 import { crearSesion } from '@/lib/auth'
+import { ES_DEMO } from '@/lib/demo'
 
 export async function POST(request) {
+  // Las contraseñas de prueba son públicas: en la demo solo se entra eligiendo un rol
+  if (ES_DEMO) {
+    return Response.json(
+      { error: 'En la demo se entra eligiendo un rol' },
+      { status: 403 }
+    )
+  }
+
   try {
     const { email, rut, password } = await request.json()
     const auditData = getAuditData(request)

@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { crearSesion } from '@/lib/auth'
+import { ACCESO_RAPIDO, rolesPermitidosEnAccesoRapido } from '@/lib/demo'
 
 /**
  * POST /api/auth/dev-login
- * Login rápido para desarrollo SOLO en modo development
- * No requiere contraseña, solo funciona en entorno de desarrollo
+ * Acceso sin contraseña, SOLO en desarrollo o en la demo pública (ver lib/demo.js)
  */
 export async function POST(request) {
-  // Solo permitir en modo desarrollo - CRÍTICO para seguridad
-  if (process.env.NODE_ENV !== 'development' && process.env.ENVIRONMENT !== 'development') {
+  // Solo permitir en desarrollo o demo - CRÍTICO para seguridad
+  if (!ACCESO_RAPIDO) {
     return NextResponse.json(
       { error: 'No autorizado - Solo disponible en modo desarrollo' },
       { status: 403 }
@@ -53,6 +53,13 @@ export async function POST(request) {
     }
 
     const roles = user.roles.map(ur => ur.role.name)
+
+    if (!rolesPermitidosEnAccesoRapido(roles)) {
+      return NextResponse.json(
+        { error: 'Rol no disponible en la demo' },
+        { status: 403 }
+      )
+    }
 
     await crearSesion(user.id, 60 * 60 * 24) // 24 horas
 

@@ -11,14 +11,11 @@ const prisma = new PrismaClient()
 // Esto significa ~250-400 partos mensuales
 const CONFIG = {
   // Número de registros a generar
-  MADRES_COUNT: 500,           // Madres totales a generar (muchas con múltiples partos)
+  MADRES_COUNT: Number(process.env.SEED_MADRES) || 500,           // Madres totales a generar (muchas con múltiples partos)
   PARTOS_POR_MADRE_MAX: 2,     // Máximo de partos por madre en el año
   PROB_GEMELOS: 0.035,         // 3.5% de probabilidad de gemelos (realista)
   PROB_TRILLIZOS: 0.002,       // 0.2% de probabilidad de trillizos
   
-  // Rango de fechas
-  FECHA_INICIO: new Date('2025-01-01T00:00:00'),
-  FECHA_FIN: new Date('2025-12-31T23:59:59'),
 }
 
 // ================================
@@ -27,7 +24,7 @@ const CONFIG = {
 
 // Generar RUT chileno válido
 function generateRut() {
-  const num = faker.number.int({ min: 6000000, max: 25000000 })
+  const num = faker.number.int({ min: 40000000, max: 49999999 }) // rango alto, para no coincidir con personas reales
   const dv = calculateDV(num)
   return `${num}-${dv}`
 }
@@ -55,14 +52,12 @@ function randomDate(start, end) {
   return new Date(start.getTime() + Math.random() * (end.getTime() - start.getTime()))
 }
 
-// Generar fecha en un mes específico de 2025
+// Generar fecha en uno de los últimos 12 meses (0 = hace 11 meses, 11 = mes actual)
 function randomDateInMonth(month) {
-  const year = 2025
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const day = faker.number.int({ min: 1, max: daysInMonth })
-  const hour = faker.number.int({ min: 0, max: 23 })
-  const minute = faker.number.int({ min: 0, max: 59 })
-  return new Date(year, month, day, hour, minute)
+  const hoy = new Date()
+  const inicio = new Date(hoy.getFullYear(), hoy.getMonth() - 11 + month, 1)
+  const finDeMes = new Date(inicio.getFullYear(), inicio.getMonth() + 1, 0, 23, 59, 59)
+  return randomDate(inicio, finDeMes < hoy ? finDeMes : hoy)
 }
 
 // Selección aleatoria de array
@@ -123,7 +118,7 @@ function generateMadre(usedRuts) {
   const nombres = segundoNombre ? `${nombre} ${segundoNombre}` : nombre
   
   // Generar ficha clínica única usando contador
-  const fichaClinica = `FC-2025-${String(fichaClinicaCounter++).padStart(5, '0')}`
+  const fichaClinica = `FC-${new Date().getFullYear()}-${String(fichaClinicaCounter++).padStart(5, '0')}`
 
   return {
     rut,
@@ -292,7 +287,7 @@ async function main() {
   console.log('🌱 Starting seed with Faker...')
   console.log(`📊 Configuration:`)
   console.log(`   - Mothers to generate: ${CONFIG.MADRES_COUNT}`)
-  console.log(`   - Date range: ${CONFIG.FECHA_INICIO.toISOString().split('T')[0]} to ${CONFIG.FECHA_FIN.toISOString().split('T')[0]}`)
+  console.log('   - Date range: last 12 months')
 
   // Truncate all tables before seeding
   console.log('\n🗑️  Truncating all tables...')
@@ -855,24 +850,6 @@ async function main() {
   users.forEach((user) => {
     console.log(`   - ${user.email} (${user.role})`)
   })
-
-  // Estadísticas por mes
-  console.log('\n📅 Distribution by month:')
-  const conteoMensual = {}
-  const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
-  
-  for (let m = 0; m < 12; m++) {
-    const inicio = new Date(2025, m, 1)
-    const fin = new Date(2025, m + 1, 0, 23, 59, 59)
-    const count = await prisma.parto.count({
-      where: {
-        fechaHora: { gte: inicio, lte: fin },
-      },
-    })
-    conteoMensual[meses[m]] = count
-  }
-  
-  console.log('   ' + Object.entries(conteoMensual).map(([m, c]) => `${m}: ${c}`).join(' | '))
 }
 
 main()

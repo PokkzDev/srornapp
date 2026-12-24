@@ -1,0 +1,51 @@
+# Demo pública de SRORN: datos ficticios, reiniciados por reset.sh
+name: srorn-demo
+services:
+  app:
+    image: pokkzdev/srorn-demo:latest
+    container_name: srorn-demo
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: mysql://srorn:${DB_PASS}@db:3306/srorn
+      DEMO_MODE: "true"
+      ENVIRONMENT: production
+    ports: ["127.0.0.1:3160:3005"]
+    networks: [srorn_demo, srorn_demo_front]
+    depends_on:
+      db: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 200
+    logging: { options: { max-size: 5m, max-file: "2" } }
+
+  db:
+    image: mysql:8.4.13
+    container_name: srorn-demo-db
+    restart: unless-stopped
+    command: --performance-schema=OFF --innodb-buffer-pool-size=64M --skip-log-bin
+    environment:
+      MYSQL_DATABASE: srorn
+      MYSQL_USER: srorn
+      MYSQL_PASSWORD: ${DB_PASS}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASS}
+    volumes: ["srorn_demo_data:/var/lib/mysql"]
+    networks: [srorn_demo]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -usrorn -p$$MYSQL_PASSWORD srorn -e 'select 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    logging: { options: { max-size: 5m, max-file: "2" } }
+
+networks:
+  srorn_demo: { internal: true }
+  srorn_demo_front:
+
+volumes:
+  srorn_demo_data:
