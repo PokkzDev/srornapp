@@ -16,9 +16,9 @@ SRORN utiliza un sistema de autenticación basado en **cookies HTTP-only** para 
    - Busca usuario por email o RUT
    - Compara contraseña con hash almacenado usando bcryptjs
    - Verifica que el usuario esté activo
-4. **Backend crea cookies de sesión**:
-   - Cookie `session`: Token de sesión (HTTP-only, secure en producción)
-   - Cookie `user`: Información del usuario (no HTTP-only para acceso desde JS)
+4. **Backend crea la sesión**:
+   - Guarda en la tabla `sesion` el hash SHA-256 de un token aleatorio y su vencimiento
+   - Entrega el token en la cookie `session` (HTTP-only, secure en producción)
 5. **Frontend redirige** a `/dashboard`
 
 ### Login con Email o RUT
@@ -53,18 +53,14 @@ El sistema valida el RUT chileno:
 - Secure: Solo se envía sobre HTTPS en producción
 - SameSite: Lax (protección CSRF)
 - MaxAge: 7 días
+- Contiene solo un token aleatorio, sin datos del usuario
 
-**Cookie `user`**:
-- No HTTP-only: Accesible desde JavaScript para mostrar información del usuario
-- Secure: Solo se envía sobre HTTPS en producción
-- SameSite: Lax
-- MaxAge: 7 días
-- Contiene: `{ id, email, nombre, roles }`
+En cada solicitud el servidor busca la sesión y lee el usuario, su estado y sus roles desde la base de datos. Nunca se confía en datos de identidad enviados por el navegador. Una sesión deja de servir al vencer, al cerrar sesión, al desactivar o eliminar al usuario y al cambiar su contraseña.
 
 ### Logout
 
 El endpoint `/api/auth/logout`:
-1. Elimina las cookies de sesión
+1. Elimina la sesión de la base de datos y la cookie
 2. Redirige al usuario a la página de login
 
 ## Sistema RBAC (Role-Based Access Control)
@@ -283,7 +279,7 @@ if (permissions.includes('madre:view')) {
 
 Esta función obtiene todos los permisos de un usuario:
 
-1. Obtiene los roles del usuario desde la cookie
+1. Obtiene los roles del usuario desde su sesión en la base de datos
 2. Consulta la base de datos para obtener los permisos de esos roles
 3. Consulta permisos directos del usuario (si los hay)
 4. Combina y retorna un array único de códigos de permisos
@@ -456,7 +452,6 @@ Los permisos directos sobreescriben los permisos de roles. Se asignan mediante l
 **Posibles causas**:
 - No tiene permisos asignados
 - Roles no tienen permisos asociados
-- Cookie de usuario desactualizada
 
 **Solución**:
 1. Verificar roles del usuario

@@ -1,9 +1,8 @@
-import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
-import crypto from 'node:crypto'
 import { validarRUT, esEmail, formatearRUT } from '@/lib/rut'
 import { getAuditData, crearAuditoria } from '@/lib/api-helpers'
+import { crearSesion } from '@/lib/auth'
 
 export async function POST(request) {
   try {
@@ -123,32 +122,7 @@ export async function POST(request) {
       )
     }
 
-    // Create session token using cryptographically secure random bytes
-    const randomBytes = crypto.randomBytes(32).toString('hex')
-    const sessionToken = `${user.id}-${Date.now()}-${randomBytes}`
-    
-    // Set cookie with user info
-    const cookieStore = await cookies()
-    cookieStore.set('session', sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-      path: '/',
-    })
-
-    cookieStore.set('user', JSON.stringify({
-      id: user.id,
-      email: user.email,
-      nombre: user.nombre,
-      roles: user.roles.map(ur => ur.role.name),
-    }), {
-      httpOnly: false,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7,
-      path: '/',
-    })
+    await crearSesion(user.id)
 
     // Registrar login exitoso
     await crearAuditoria(prisma, {

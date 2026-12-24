@@ -154,7 +154,7 @@ npm run db:studio
 **Soluciones**:
 1. Verificar que las cookies se estén enviando:
    - Abrir DevTools → Application → Cookies
-   - Verificar que existan cookies `session` y `user`
+   - Verificar que exista la cookie `session`
 
 2. Verificar que el dominio sea correcto
 
@@ -175,7 +175,7 @@ npm run db:studio
 
 2. Verificar que los roles tengan permisos asignados
 
-3. Cerrar sesión y volver a iniciar (para refrescar permisos en cookie)
+3. Recargar la página (los roles se leen de la base de datos en cada solicitud)
 
 4. Verificar código del permiso en `src/components/Sidebar.js`
 

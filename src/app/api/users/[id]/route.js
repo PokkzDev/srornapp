@@ -59,6 +59,11 @@ export async function PUT(request, { params }) {
       data: actualizacion.datos,
     })
 
+    // Al cambiar la contraseña se cierran las sesiones abiertas de ese usuario
+    if (actualizacion.datos.passwordHash) {
+      await prisma.sesion.deleteMany({ where: { userId: id } })
+    }
+
     await actualizarRoles(prisma, id, roles)
 
     const usuarioCompleto = await prisma.user.findUnique({

@@ -1,33 +1,19 @@
-import { cookies } from 'next/headers'
 import { prisma } from '@/lib/prisma'
+import { cerrarSesion, getCurrentUser } from '@/lib/auth'
 import { getAuditData, crearAuditoria } from '@/lib/api-helpers'
 
 export async function POST(request) {
   try {
-    const cookieStore = await cookies()
-    
     // Obtener información del usuario antes de cerrar sesión
-    const userCookie = cookieStore.get('user')
-    let userId = null
-    let userRoles = null
-    
-    if (userCookie) {
-      try {
-        const userData = JSON.parse(userCookie.value)
-        userId = userData.id
-        userRoles = userData.roles
-      } catch {
-        // Si no se puede parsear la sesión, continuar sin auditoría
-      }
-    }
-    
+    const user = await getCurrentUser()
+
     // Registrar auditoría de logout si tenemos el usuario
-    if (userId) {
+    if (user) {
       try {
         const auditData = getAuditData(request)
         await crearAuditoria(prisma, {
-          usuarioId: userId,
-          rol: Array.isArray(userRoles) ? userRoles.join(', ') : userRoles,
+          usuarioId: user.id,
+          rol: user.roles,
           entidad: 'Session',
           accion: 'LOGOUT',
           ...auditData,
@@ -38,9 +24,7 @@ export async function POST(request) {
       }
     }
     
-    // Delete session cookies
-    cookieStore.delete('session')
-    cookieStore.delete('user')
+    await cerrarSesion()
 
     return Response.json({ success: true })
   } catch (error) {
